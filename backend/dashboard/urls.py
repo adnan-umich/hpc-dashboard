@@ -19,10 +19,15 @@ from django.urls import path
 from . import views
 from .services.licenses import get_licenses
 from .services.reframe import get_reframe
+from .services.software_usage import get_module_activity, get_software_usage
+from .services.school_usage import get_school_usage
 from .services.license_investigation import investigate_jobs
 
 
 urlpatterns = [
+    path("api/reframe/school-usage/", get_school_usage, name="reframe-school-usage"),
+    path("api/reframe/module-activity/", get_module_activity, name="reframe-module-activity"),
+    path("api/reframe/software-usage/", get_software_usage, name="reframe-software-usage"),
     path("api/reframe/", get_reframe, name="reframe"),
     path("licenses/investigate/", investigate_jobs, name="license-investigation"),
     path("licenses/", get_licenses, name="licenses"),

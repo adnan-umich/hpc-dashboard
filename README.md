@@ -49,3 +49,47 @@ For a fresh checkout, place a ReFrame SQLite database at
 `backend/data/reframe/results.db` or use one of the overrides above. The database
 is kept out of Git and the container image. The endpoint includes failure details and paths from
 the ReFrame report, so use it within the same audience as the underlying reports.
+
+ReFrame also shows recent run outcomes and partition-level failure and abort
+counts. The Slurm software usage panels query Elasticsearch through
+`GET /api/reframe/software-usage/`. Configure `ES_URL` and `ES_API_KEY`
+(or `ES_USERNAME` and `ES_PASSWORD`) in the backend environment. The existing
+`LICENSE_ES_URL` and `LICENSE_ES_API_KEY` are also accepted as fallbacks.
+`ES_INDICES` defaults to `slurm,slurm_greatlakes,slurm_lighthouse`, matching the
+job-statistics notebooks.
+
+Module and compiler rankings count each literal load once per Slurm job across
+the selected completion window. The query inspects up to 5,000 recent matching
+records and caches each window for five minutes. The rankings measure explicit
+requests in stored scripts or commands. They exclude dynamic loads, automatic
+dependencies, and jobs without stored script or command fields.
+
+The uniqname scatter plot uses the same Slurm sample as the rankings. Each point
+shows one Slurm username, with deduplicated scanned jobs on the horizontal axis
+and distinct requested modules on the vertical axis.
+
+Set `REFRAME_SPACK_UPDATES=1` in the backend environment to mark loaded module
+versions with a red **update** superscript when the Spack build cache has a newer
+numeric release of the same package. Set it to `0` to disable checks. Compose
+reads the root `.env`. For local Django, set the variable in `backend/.env` or
+export it before starting Django. `REFRAME_SPACK_MIRROR` can point to another
+binary mirror and defaults to `https://binaries.spack.io/v2026.06.0`.
+
+The dashboard checks versioned names such as `hdf5/1.14.3` and caches the index
+for one hour. An update marker indicates a newer cached version. Cluster
+compatibility and upstream releases are outside this check.
+
+**Software Usage by School** groups the sampled Slurm uniqnames by their U-M
+`EXECUTIVE_AREA` from UMRelationship. Django uses `MCOMM_KEY` and
+`MCOMM_SECRET` from its environment to obtain an OAuth token. `MCOMM_SCOPE`
+defaults to `umrelationship` and can be set to the scope assigned to your app.
+Provide credentials through the server environment or the ignored `backend/.env`
+file. Compose also reads that file at runtime.
+The school endpoint returns only area totals and lookup coverage. The dashboard
+counts a user with multiple executive areas once in each applicable area.
+
+The ReFrame toolbar shows the last 14 Detroit calendar days and defaults to
+selecting the most recent seven, including today. Changing the selection filters
+the Slurm software rankings and both usage plots. The daily chart counts each
+module once per deduplicated job, using up to 1,000 matching records per day.
+Hover over a day to see the count and whether that day hit the limit.

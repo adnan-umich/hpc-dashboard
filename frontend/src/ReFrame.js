@@ -9,6 +9,9 @@ import { ThemeContextProvider } from './hooks/ThemeContext';
 import { ConfigProvider, useConfig } from './hooks/ConfigContext';
 import './App.css';
 import useReFrame from './hooks/useReFrame';
+import ReFrameActivityFilter, { activityDates, formatActivityDate } from './ReFrameActivityFilter';
+import ReFrameSchoolUsage from './ReFrameSchoolUsage';
+import { PartitionHealth, RunHistory, SoftwareUsage, UniqnameUsage, useSoftwareUsage } from './ReFrameInsights';
 import {
   formatDuration, formatRunDate, performanceComparisons, previousMetrics,
   resultCounts, resultLabels, testProfiles,
@@ -75,6 +78,14 @@ function ResultTable({ tests, baselines }) {
 
 function ReFrameContent() {
   const { sessions, updatedAt, loading, error, refresh } = useReFrame();
+  const [dates] = useState(activityDates);
+  const [range, setRange] = useState([7, 13]);
+  const [activityRefresh, setActivityRefresh] = useState(0);
+  const start = dates[range[0]];
+  const end = dates[range[1]];
+  const period = new URLSearchParams({ start, end }).toString();
+  const rangeLabel = start === end ? formatActivityDate(start) : `${formatActivityDate(start)}–${formatActivityDate(end)}`;
+  const usage = useSoftwareUsage(period, rangeLabel);
   const [selectedId, setSelectedId] = useState('');
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
@@ -123,9 +134,16 @@ function ReFrameContent() {
       <AppBar position="static" sx={noPrint}>
         <Toolbar className="app-toolbar" sx={{ gap: 2, flexWrap: 'wrap', py: 1 }}>
           <Button component={Link} to="/" color="inherit">Dashboard</Button>
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>ReFrame</Typography>
-          <Button color="inherit" disabled={!run} onClick={() => window.print()}>Print report</Button>
-          <Button color="inherit" disabled={loading} onClick={refresh}>Refresh</Button>
+          <Typography variant="h6">ReFrame</Typography>
+          <ReFrameActivityFilter dates={dates} range={range} onChange={setRange} refreshCount={activityRefresh} />
+          <Stack direction="row" spacing={1} sx={{ ml: 'auto', flexShrink: 0 }}>
+            <Button color="inherit" disabled={!run} onClick={() => window.print()}>Print report</Button>
+            <Button color="inherit" disabled={loading} onClick={() => {
+              refresh();
+              usage.retry();
+              setActivityRefresh((count) => count + 1);
+            }}>Refresh</Button>
+          </Stack>
         </Toolbar>
       </AppBar>
       <Container component="main" maxWidth="xl" sx={{ py: 3, '@media print': { p: 0 } }}>
@@ -134,68 +152,85 @@ function ReFrameContent() {
             <Typography component="h1" variant="h4">ReFrame Test Results</Typography>
             {updatedAt && (
               <Typography variant="body2" color="text.secondary" sx={noPrint}>
-                Updated {updatedAt.toLocaleTimeString()} · Refreshes every 30 seconds
+                Updated {updatedAt.toLocaleTimeString()}
               </Typography>
             )}
           </Stack>
-          {error && <Alert severity="error" sx={noPrint}>{error}{updatedAt && ' Showing the last loaded results.'}</Alert>}
-          {loading && <LinearProgress aria-label="Loading ReFrame results" sx={noPrint} />}
-          {!run && !loading && !error && <Alert severity="info">No ReFrame runs found.</Alert>}
-          {run && (
-            <>
-              <Paper variant="outlined" sx={{ p: 2.5 }}>
-                <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" gap={2}>
-                  <Box>
-                    <Typography component="h2" variant="h5">{run.hostname || 'HPC test run'}</Typography>
-                    <Typography variant="body2" sx={{ mt: 0.75 }} color="text.secondary">
-                      {formatRunDate(run.startedAt)} · {formatDuration(run.duration)} · {run.version ? `ReFrame ${run.version}` : 'ReFrame'} · Run {run.id.slice(0, 8)}
-                    </Typography>
-                  </Box>
-                  <TextField select label="Run history" value={run.id} size="small" sx={{ minWidth: 240, maxWidth: '100%', ...noPrint }}
-                    onChange={(event) => setSelectedId(event.target.value)}>
-                    {sessions.map((session) => (
-                      <MenuItem key={session.id} value={session.id}>
-                        {formatRunDate(session.startedAt)} · {session.id.slice(0, 8)}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                </Stack>
-              </Paper>
-              <Box component="section" aria-label="Selected run summary" sx={{
-                display: 'grid', gap: 1.5,
-                gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(5, minmax(0, 1fr))' },
-                '@media print': { gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' },
-              }}>
-                {summary.map(([label, value]) => (
-                  <Paper variant="outlined" key={label} sx={{ p: 2 }}>
-                    <Typography variant="body2" color="text.secondary">{label}</Typography>
-                    <Typography variant="h4" component="div">{value}</Typography>
+          <Box sx={{
+            display: 'grid', gap: 2.5, alignItems: 'start',
+            gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 2fr) minmax(350px, 1fr)' },
+            '@media print': { gridTemplateColumns: 'minmax(0, 1fr)' },
+          }}>
+            <Stack spacing={2.5} sx={{ minWidth: 0 }}>
+              {error && <Alert severity="error" sx={noPrint}>{error}{updatedAt && ' Showing the last loaded results.'}</Alert>}
+              {loading && <LinearProgress aria-label="Loading ReFrame results" sx={noPrint} />}
+              {!run && !loading && !error && <Alert severity="info">No ReFrame runs found.</Alert>}
+              {run && (
+                <>
+                  <Paper variant="outlined" sx={{ p: 2.5 }}>
+                    <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" gap={2}>
+                      <Box>
+                        <Typography component="h2" variant="h5">{run.hostname || 'HPC test run'}</Typography>
+                        <Typography variant="body2" sx={{ mt: 0.75 }} color="text.secondary">
+                          {formatRunDate(run.startedAt)} · {formatDuration(run.duration)} · {run.version ? `ReFrame ${run.version}` : 'ReFrame'} · Run {run.id.slice(0, 8)}
+                        </Typography>
+                      </Box>
+                      <TextField select label="Run history" value={run.id} size="small" sx={{ minWidth: 240, maxWidth: '100%', ...noPrint }}
+                        onChange={(event) => setSelectedId(event.target.value)}>
+                        {sessions.map((session) => (
+                          <MenuItem key={session.id} value={session.id}>
+                            {formatRunDate(session.startedAt)} · {session.id.slice(0, 8)}
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                    </Stack>
                   </Paper>
-                ))}
-              </Box>
-              <Paper component="section" variant="outlined" aria-labelledby="reframe-test-cases">
-                <Stack sx={{ p: 2 }} gap={2}>
-                  <Typography id="reframe-test-cases" component="h2" variant="h6">
-                    Test cases <Typography component="span" color="text.secondary">({visible.length} of {tests.length})</Typography>
-                  </Typography>
-                  <Stack sx={noPrint} direction={{ xs: 'column', md: 'row' }} gap={1.5}>
-                    <TextField label="Search tests" type="search" size="small" value={query}
-                      onChange={(event) => setQuery(event.target.value)} sx={{ flex: 1 }} />
-                    <TextField select label="Result" value={status} size="small" onChange={(event) => setStatus(event.target.value)} sx={{ minWidth: 150 }}>
-                      <MenuItem value="all">All results</MenuItem>
-                      {Object.entries(resultLabels).map(([key, label]) => <MenuItem key={key} value={key}>{label}</MenuItem>)}
-                    </TextField>
-                    <TextField select label="Profile parameter" value={selectedProfile} size="small"
-                      onChange={(event) => setProfile(event.target.value)} sx={{ minWidth: 180, maxWidth: { md: '40%' } }}>
-                      <MenuItem value="all">All profiles</MenuItem>
-                      {profiles.map((label) => <MenuItem key={label} value={label}>{label}</MenuItem>)}
-                    </TextField>
-                  </Stack>
-                </Stack>
-                <ResultTable tests={visible} baselines={baselines} />
-              </Paper>
-            </>
-          )}
+                  <Box component="section" aria-label="Selected run summary" sx={{
+                    display: 'grid', gap: 1.5,
+                    gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(5, minmax(0, 1fr))' },
+                    '@media print': { gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' },
+                  }}>
+                    {summary.map(([label, value]) => (
+                      <Paper variant="outlined" key={label} sx={{ p: 2 }}>
+                        <Typography variant="body2" color="text.secondary">{label}</Typography>
+                        <Typography variant="h4" component="div">{value}</Typography>
+                      </Paper>
+                    ))}
+                  </Box>
+                </>
+              )}
+              <UniqnameUsage usage={usage} />
+              <ReFrameSchoolUsage period={period} sampleEnd={usage.data?.end} usageError={usage.error} />
+              {run && (
+                <>
+                  <RunHistory sessions={sessions} selectedId={run.id} onSelect={setSelectedId} />
+                  <PartitionHealth tests={tests} />
+                  <Paper component="section" variant="outlined" aria-labelledby="reframe-test-cases">
+                    <Stack sx={{ p: 2 }} gap={2}>
+                      <Typography id="reframe-test-cases" component="h2" variant="h6">
+                        Test cases <Typography component="span" color="text.secondary">({visible.length} of {tests.length})</Typography>
+                      </Typography>
+                      <Stack sx={noPrint} direction={{ xs: 'column', md: 'row' }} gap={1.5}>
+                        <TextField label="Search tests" type="search" size="small" value={query}
+                          onChange={(event) => setQuery(event.target.value)} sx={{ flex: 1 }} />
+                        <TextField select label="Result" value={status} size="small" onChange={(event) => setStatus(event.target.value)} sx={{ minWidth: 150 }}>
+                          <MenuItem value="all">All results</MenuItem>
+                          {Object.entries(resultLabels).map(([key, label]) => <MenuItem key={key} value={key}>{label}</MenuItem>)}
+                        </TextField>
+                        <TextField select label="Profile parameter" value={selectedProfile} size="small"
+                          onChange={(event) => setProfile(event.target.value)} sx={{ minWidth: 180, maxWidth: { md: '40%' } }}>
+                          <MenuItem value="all">All profiles</MenuItem>
+                          {profiles.map((label) => <MenuItem key={label} value={label}>{label}</MenuItem>)}
+                        </TextField>
+                      </Stack>
+                    </Stack>
+                    <ResultTable tests={visible} baselines={baselines} />
+                  </Paper>
+                </>
+              )}
+            </Stack>
+            <SoftwareUsage usage={usage} />
+          </Box>
         </Stack>
       </Container>
     </Box>

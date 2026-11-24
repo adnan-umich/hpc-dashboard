@@ -37,9 +37,7 @@ export default function useReFrame() {
 
   useEffect(() => {
     refresh();
-    const timer = window.setInterval(refresh, 30_000);
     return () => {
-      window.clearInterval(timer);
       request.current?.abort();
       request.current = null;
     };

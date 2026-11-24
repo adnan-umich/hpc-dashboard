@@ -6,3 +6,4 @@ requests
 backend
 environs
 elasticsearch==7.17.12
+tzdata

@@ -8,6 +8,8 @@ services:
     environment:
       RESULTS_DB: /app/data/reframe/results.db
     env_file:
+      - path: ./backend/.env
+        required: false
       - .env
     build:
       context: ./backend
