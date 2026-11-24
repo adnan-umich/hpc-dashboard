@@ -4,6 +4,9 @@ services:
     image: hpc-dashboard/backend:${TAG}
     volumes:
       - static:/static
+      - "${RESULTS_DB_DIR:-./backend/data/reframe}:/app/data/reframe:ro"
+    environment:
+      RESULTS_DB: /app/data/reframe/results.db
     env_file:
       - .env
     build:

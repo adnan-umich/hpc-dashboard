@@ -18,10 +18,12 @@ from django.contrib import admin
 from django.urls import path
 from . import views
 from .services.licenses import get_licenses
+from .services.reframe import get_reframe
 from .services.license_investigation import investigate_jobs
 
 
 urlpatterns = [
+    path("api/reframe/", get_reframe, name="reframe"),
     path("licenses/investigate/", investigate_jobs, name="license-investigation"),
     path("licenses/", get_licenses, name="licenses"),
     path("admin/", admin.site.urls),

@@ -29,3 +29,23 @@ job. Zero-request months are included. Comparisons exclude partial calendar mont
 Heavy months have at least 1.5 times the complete-month average; outliers fall
 outside Tukey 1.5 IQR fences (median-of-halves quartiles, at least four complete
 months). The initial range starts eleven months before the current month.
+
+### ReFrame test results
+
+Open **ReFrame** in the dashboard menu or go directly to `/reframe`.
+The React page uses `GET /api/reframe/` on the same origin. Django reads the
+ReFrame SQLite file in read-only mode. Run history, test filters, metric comparisons,
+and printing are available from the page.
+
+- With Docker Compose, use the Nginx URL (port 80 by default). Compose mounts
+  `./backend/data/reframe` read-only into Django. Set `RESULTS_DB_DIR` to mount
+  a different directory containing `results.db`.
+- For local development, start Django on port 8888 and run `npm start` in
+  `frontend`. The React dev server proxies the API. Django defaults to
+  `backend/data/reframe/results.db`. Set `RESULTS_DB` in the Django process
+  environment to use another file.
+
+For a fresh checkout, place a ReFrame SQLite database at
+`backend/data/reframe/results.db` or use one of the overrides above. The database
+is kept out of Git and the container image. The endpoint includes failure details and paths from
+the ReFrame report, so use it within the same audience as the underlying reports.
