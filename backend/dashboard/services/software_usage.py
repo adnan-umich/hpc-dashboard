@@ -61,7 +61,8 @@ def requested_modules(script):
                     names = command[1:]
                 else:
                     names = []
-                modules.update(name for name in names if MODULE_NAME.fullmatch(name))
+                # shlex splits a redirect like 2>&1 into a numeric token and an operator.
+                modules.update(name for name in names if MODULE_NAME.fullmatch(name) and not name.isdecimal())
                 command = []
                 redirected = False
             elif "<" in token or ">" in token:
@@ -184,7 +185,7 @@ USAGE_PERIOD_ERROR = "Use days=1, 7, or 30, or an inclusive start/end range of u
 
 def load_usage(days):
     key = ":".join(day.isoformat() for day in days) if isinstance(days, tuple) else str(days)
-    return cache.get_or_set(f"reframe-software-usage:v3:{key}", lambda: fetch_usage(days), 300)
+    return cache.get_or_set(f"reframe-software-usage:v4:{key}", lambda: fetch_usage(days), 300)
 
 
 def daily_activity(day):
@@ -193,7 +194,7 @@ def daily_activity(day):
         return {"date": day.isoformat(), "loads": data["moduleLoads"], "limited": data["limited"]}
 
     ttl = 300 if day == datetime.now(USAGE_ZONE).date() else 3600
-    return cache.get_or_set(f"reframe-daily-module-loads:{day}", load, ttl)
+    return cache.get_or_set(f"reframe-daily-module-loads:v2:{day}", load, ttl)
 
 
 @require_GET

@@ -17,6 +17,20 @@ def hit(job, script, *, index="slurm_greatlakes", task=None):
 
 
 class SoftwareUsageTests(TestCase):
+    def test_redirection_descriptors_do_not_count_as_module_requests(self):
+        data = software_usage.summarize([
+            hit(1, "module load gcc/13 2>/dev/null"),
+            hit(2, "ml 7zip/24 2>&1; module load python/3.11 3>log"),
+            hit(3, "module load 2>/dev/null"),
+        ])
+        self.assertEqual(data["modules"], [
+            {"name": "7zip/24", "jobs": 1},
+            {"name": "gcc/13", "jobs": 1},
+            {"name": "python/3.11", "jobs": 1},
+        ])
+        self.assertEqual(data["moduleLoads"], 3)
+        self.assertEqual(data["jobsWithLoads"], 2)
+
     def test_counts_literal_loads_and_ignores_non_load_commands(self):
         script = (
             '# module load ignored\n'
