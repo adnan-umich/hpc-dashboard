@@ -10,11 +10,14 @@ import { CSVLink } from 'react-csv';
 // HPC Hooks
 import PartitionStats from './hooks/fetch-partition-data.js';
 import RadarChart from './hooks/fetch-radar-data.js';
-import { fetchJobStats } from './hooks/my-job-statistics.js'; 
+import { fetchJobStats, useJobEfficiency, jobEfficiencyStyles } from './hooks/my-job-statistics.js';
 import { fetchJobScript } from './hooks/fetch-job-script.js'; 
 import { fetchJobTres } from './hooks/fetch-job-tres.js'; 
 import { fetchSeff } from './hooks/fetch-seff.js'; 
 import BudgetDisplay from './hooks/BudgetDisplay';
+import { apiUrl } from './hooks/apiClient';
+import { useConfig } from './hooks/ConfigContext';
+import { buildColumnVisibilityModel } from './hooks/columnVisibility';
 
 // Dec 3
 import AddIcon from "@mui/icons-material/Add";
@@ -107,10 +110,12 @@ function createRadarData(partitionData, normalize = false, useLog = false) {
 
 export default function CollapsibleTable({ searchValue, _starttime, _endtime }) {
   const theme = useTheme();
+  const { config } = useConfig();
   const [value, setValue] = useState('1');
   const [rows, setRows] = useState([]);
   const [queuedRows, setQueuedRows] = useState([]);
   const [completedJobs, setCompleteJobs] = useState([]);
+  const getEfficiencyRowClassName = useJobEfficiency('greatlakes', completedJobs);
   const [radarData, setRadarData] = useState([]);
   const [selectedRow, setSelectedRow] = useState(null);
   const [open, setOpen] = useState(false);
@@ -136,7 +141,7 @@ export default function CollapsibleTable({ searchValue, _starttime, _endtime }) 
 
     const fetchData = async () => {
       try {
-         await axios.get(`http://localhost:8888/get_active/greatlakes/${searchValue}/`)
+         await axios.get(apiUrl(`/get_active/greatlakes/${searchValue}/`))
         .then(response => {
           console.log('Active jobs data:', response.data); // Debugging log 
           // jobid, status, warning, name, user, partition, nodes, cpus, timeleft, cost, details, memory, reason, command
@@ -152,7 +157,7 @@ export default function CollapsibleTable({ searchValue, _starttime, _endtime }) 
         setLoading_active(false);
       }
       try {
-        await axios.get(`http://localhost:8888/get_squeue/greatlakes/${searchValue}/`)
+        await axios.get(apiUrl(`/get_squeue/greatlakes/${searchValue}/`))
         .then(response => {
           console.log('Queued jobs data:', response.data); // Debugging log
           const queuedJobs = response.data.map(job => createData(job.jobid, job.state, false, job.name, job.user, job.partition, job.nodes, job.cpus, job.time_left, job.max_memory, job.reason, job.command, job.start_time));
@@ -167,7 +172,7 @@ export default function CollapsibleTable({ searchValue, _starttime, _endtime }) 
         setLoading_pending(false);
       }
       try {
-        await axios.get(`http://localhost:8888/get_completed/greatlakes/${searchValue}/${_starttime}/${_endtime}`)
+        await axios.get(apiUrl(`/get_completed/greatlakes/${searchValue}/${_starttime}/${_endtime}`))
         .then(response => {
           console.log('Completed jobs data:', response.data); // Debugging log
           const completedJobs = response.data.map(job => createData_CompletedJob(job.jobid, job.job_name, job.state, job.user, job.partition, job.nodes, job.cpus, job.submittime, job.endtime, job.starttime, job.memory, job.elapsed_time, job.workdir, job.submitline, job.begin_date));
@@ -183,7 +188,7 @@ export default function CollapsibleTable({ searchValue, _starttime, _endtime }) 
       }
     try {
       // Fetch radar stats data
-      const radarResponse = await axios.get(`http://localhost:8888/get_radar/greatlakes/${searchValue}/${_starttime}/${_endtime}`);
+      const radarResponse = await axios.get(apiUrl(`/get_radar/greatlakes/${searchValue}/${_starttime}/${_endtime}`));
       const radarData = createRadarData(radarResponse.data);
       setRadarData(radarData);
     } catch (error) {
@@ -1061,7 +1066,7 @@ export default function CollapsibleTable({ searchValue, _starttime, _endtime }) 
                 ) : (
                   <Box className="data-grid-container" sx={{ height: 520, width: '100%' }}>
                     <MinimalisticButton variant="contained" onClick={handleDownload} startIcon={<Download />}> Download CSV </MinimalisticButton>
-                    <DataGrid rows={rows} columns={active_columns} onRowClick={handleRowClick} 
+                    <DataGrid rows={rows} columns={active_columns} columnVisibilityModel={buildColumnVisibilityModel('active', config.columns)} onRowClick={handleRowClick} 
                     disableSelectionOnClick
                     disableColumnSelector
                     />
@@ -1081,7 +1086,7 @@ export default function CollapsibleTable({ searchValue, _starttime, _endtime }) 
                 ) : (
                   <Box className="data-grid-container" sx={{ height: 520, width: '100%' }}>
                     <MinimalisticButton variant="contained" onClick={handleDownload} startIcon={<Download />}> Download CSV </MinimalisticButton>
-                    <DataGrid rows={queuedRows} columns={pending_column} onRowClick={handleRowClick_Pending} 
+                    <DataGrid rows={queuedRows} columns={pending_column} columnVisibilityModel={buildColumnVisibilityModel('pending', config.columns)} onRowClick={handleRowClick_Pending} 
                     disableSelectionOnClick
                     disableColumnSelector
                     />
@@ -1156,9 +1161,13 @@ export default function CollapsibleTable({ searchValue, _starttime, _endtime }) 
                           </Button>
                         </Box>
                     {/* DataGrid with Filtered Jobs */}
+                    <Typography variant="caption">Amber rows: CPU or memory efficiency below 50%. Unavailable statistics are not highlighted.</Typography>
                     <DataGrid
                       rows={filteredJobs}
+                      getRowClassName={getEfficiencyRowClassName}
+                      sx={jobEfficiencyStyles}
                       columns={complete_column}
+                      columnVisibilityModel={buildColumnVisibilityModel('completed', config.columns)}
                       onRowClick={handleRowClick_Completed}
                       disableSelectionOnClick
                       disableColumnSelector

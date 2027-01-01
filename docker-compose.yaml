@@ -1,16 +1,26 @@
 version: '3.7'
 services:
   backend:
+    image: hpc-dashboard/backend:${TAG}
     volumes:
       - static:/static
+      - "${RESULTS_DB_DIR:-./backend/data/reframe}:/app/data/reframe:ro"
+    environment:
+      GREATLAKES_API_URL: "${GREATLAKES_API_URL:-https://host.docker.internal:8000}"
+      RESULTS_DB: /app/data/reframe/results.db
     env_file:
+      - path: ./backend/.env
+        required: false
       - .env
     build:
       context: ./backend
     ports:
-      - "8888:8888"
-      - "8000:8000"
+      - "8888:8888" # backend
+      - "5000:5000" # great lakes prod shim (5000)
+      - "5001:5000" # lighthouse prod shim
+      - "5002:5000" # armis2 prod shim
   frontend:
+    image: hpc-dashboard/frontend:${TAG}
     build:
       context: ./frontend
     volumes:
@@ -18,6 +28,7 @@ services:
     ports:
       - 3000:3000
   nginx:
+    image: hpc-dashboard/nginx:${TAG}
     build:
       context: ./nginx
     volumes:

@@ -38,7 +38,10 @@ class Partitions:
 
         
         # Make the GET request to the external API
-        response = requests.get(api_url, headers=headers, verify=False)  # verify=False to ignore SSL warnings, use cautiously
+        try:
+            response = requests.get(api_url, headers=headers, verify=False, timeout=(3, 7))
+        except requests.RequestException:
+            return JsonResponse({'error': 'Cluster shim is unavailable'}, status=502)
         
         # Check if the request was successful
         if response.status_code == 200:
