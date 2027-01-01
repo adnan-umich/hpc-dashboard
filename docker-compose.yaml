@@ -6,6 +6,7 @@ services:
       - static:/static
       - "${RESULTS_DB_DIR:-./backend/data/reframe}:/app/data/reframe:ro"
     environment:
+      GREATLAKES_API_URL: "${GREATLAKES_API_URL:-https://host.docker.internal:8000}"
       RESULTS_DB: /app/data/reframe/results.db
     env_file:
       - path: ./backend/.env
@@ -15,7 +16,6 @@ services:
       context: ./backend
     ports:
       - "8888:8888" # backend
-      - "8000:8000" # dashboard shim
       - "5000:5000" # great lakes prod shim (5000)
       - "5001:5000" # lighthouse prod shim
       - "5002:5000" # armis2 prod shim

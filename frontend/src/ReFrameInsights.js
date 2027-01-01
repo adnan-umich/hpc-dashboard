@@ -8,9 +8,9 @@ import {
 } from 'recharts';
 import { formatRunDate, resultCounts } from './reframeMetrics';
 
-const navy = '#00274C';
-const maize = '#FFCB05';
-const red = '#9A3324';
+const passedColor = '#d6dccb';
+const amber = '#ffb65c';
+const red = '#ff785d';
 
 function Ranking({ title, rows, jobs }) {
   const max = rows[0]?.jobs || 1;
@@ -38,7 +38,7 @@ function Ranking({ title, rows, jobs }) {
                       update
                     </Box>
                   )}
-                  <Box aria-hidden="true" sx={{ mt: 0.5, height: 3, width: `${100 * row.jobs / max}%`, bgcolor: navy }} />
+                  <Box aria-hidden="true" sx={{ mt: 0.5, height: 3, width: `${100 * row.jobs / max}%`, bgcolor: amber }} />
                 </TableCell>
                 <TableCell align="right">{row.jobs.toLocaleString()}</TableCell>
                 <TableCell align="right">{Math.round(100 * row.jobs / jobs)}%</TableCell>
@@ -164,10 +164,10 @@ export function UniqnameUsage({ usage }) {
                   </Paper>
                 ) : null;
               }} />
-              <Scatter data={plotted} fill={navy} isAnimationActive={false}>
+              <Scatter data={plotted} fill={passedColor} isAnimationActive={false}>
                 {plotted.map(({ uniqname }) => (
-                  <Cell key={uniqname} fill={uniqname === match?.uniqname ? maize : navy}
-                    stroke={uniqname === match?.uniqname ? navy : 'none'} fillOpacity={uniqname === match?.uniqname ? 1 : 0.5} />
+                  <Cell key={uniqname} fill={uniqname === match?.uniqname ? amber : passedColor}
+                    stroke={uniqname === match?.uniqname ? amber : 'none'} fillOpacity={uniqname === match?.uniqname ? 1 : 0.5} />
                 ))}
               </Scatter>
             </ScatterChart>
@@ -186,7 +186,7 @@ export function RunHistory({ sessions, selectedId, onSelect }) {
     <Paper component="section" variant="outlined" sx={{ p: 2 }}>
       <Typography component="h2" variant="h6">Recent run outcomes</Typography>
       <Stack direction="row" gap={2} flexWrap="wrap" sx={{ mt: 0.5 }}>
-        {[['Passed', navy], ['Failed', red], ['Other', maize]].map(([label, color]) => (
+        {[['Passed', passedColor], ['Failed', red], ['Other', amber]].map(([label, color]) => (
           <Stack key={label} direction="row" alignItems="center" gap={0.75}>
             <Box aria-hidden="true" sx={{ width: 10, height: 10, bgcolor: color }} />
             <Typography variant="body2" color="text.secondary">{label}</Typography>
@@ -200,7 +200,7 @@ export function RunHistory({ sessions, selectedId, onSelect }) {
             aria-pressed={id === selectedId} onClick={() => onSelect(id)}
             sx={{ minWidth: 0, p: 0.5, borderRadius: 1, '&[aria-pressed="true"]': { bgcolor: 'action.selected' } }}>
             <Box aria-hidden="true" sx={{ width: '100%', maxWidth: 34, height: 96, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-              {[[other, maize], [fail, red], [pass, navy]].map(([count, color]) => (
+              {[[other, amber], [fail, red], [pass, passedColor]].map(([count, color]) => (
                 <Box key={color} sx={{ height: `${total ? 100 * count / total : 0}%`, bgcolor: color }} />
               ))}
             </Box>
@@ -239,8 +239,8 @@ export function PartitionHealth({ tests }) {
   if (!rows.length) return null;
   return (
     <Paper component="section" variant="outlined" sx={{ p: 2 }}>
-      <Typography component="h2" variant="h6">Partition health</Typography>
-      <Table size="small" aria-label="Partition health in the selected run">
+      <Typography component="h2" variant="h6">Partition test outcomes</Typography>
+      <Table size="small" aria-label="Partition test outcomes in the selected run">
         <TableHead><TableRow>
           <TableCell sx={{ pl: 0 }}>Partition</TableCell>
           <TableCell align="right">Test cases</TableCell>

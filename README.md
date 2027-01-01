@@ -4,6 +4,11 @@ Port 8000 for gl-build
 Port 8001 for a2-build
 Port 8002 for lh-build
 
+Keep the Great Lakes SSH tunnel running on host port 8000. Local Django uses
+`https://localhost:8000` and Docker Compose uses `https://host.docker.internal:8000`.
+Leave `GREATLAKES_API_URL` unset to switch automatically. For a custom endpoint,
+set it in `backend/.env` for local Django or the root `.env` for Compose.
+
 ### Setup Docker
 $ docker network create hpc-dashboard
 $ docker-compose up --build
@@ -50,8 +55,18 @@ For a fresh checkout, place a ReFrame SQLite database at
 is kept out of Git and the container image. The endpoint includes failure details and paths from
 the ReFrame report, so use it within the same audience as the underlying reports.
 
-ReFrame also shows recent run outcomes and partition-level failure and abort
-counts. The Slurm software usage panels query Elasticsearch through
+The run map groups test cases by partition. Select a partition to filter the test
+table, or select a cell in the outcome heatmap to open its run. ReFrame results
+and the selected cluster's telemetry refresh every minute. The header shows
+when results were last fetched, and the selected run shows when the tests ran.
+
+Cluster telemetry reuses `/get_health/<cluster>/` and
+`/get_partition_stats/<cluster>/`. Shim health and idle/mixed node counts are
+shown independently, with the last successful readings retained if a feed
+fails. The node counts are per partition. Cluster connectivity still depends on
+the configured shim URLs and SSH tunnels.
+
+The Slurm software usage panels query Elasticsearch through
 `GET /api/reframe/software-usage/`. Configure `ES_URL` and `ES_API_KEY`
 (or `ES_USERNAME` and `ES_PASSWORD`) in the backend environment. The existing
 `LICENSE_ES_URL` and `LICENSE_ES_API_KEY` are also accepted as fallbacks.

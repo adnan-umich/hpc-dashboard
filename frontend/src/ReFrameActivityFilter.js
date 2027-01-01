@@ -61,7 +61,7 @@ export default function ReFrameActivityFilter({ dates, range, onChange, refreshC
       }}>
       <Box>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 0.5, flexWrap: 'wrap', mb: 0.5 }}>
-          <Typography variant="caption" component="div" sx={{ color: '#d0ddeb' }}>
+          <Typography variant="caption" component="div" sx={{ color: '#d1c2ae' }}>
             Module loads per day
             {limited && ` · Up to ${result.perDayLimit.toLocaleString()} records/day`}
             {!result && ' · Loading activity'}
@@ -76,12 +76,12 @@ export default function ReFrameActivityFilter({ dates, range, onChange, refreshC
             position: 'absolute', insetBlock: 0, pointerEvents: 'none', borderRadius: '7px',
             left: `${selection[0] * dayWidth}%`,
             width: `${(selection[1] - selection[0] + 1) * dayWidth}%`,
-            bgcolor: 'rgba(137,201,255,0.14)',
+            bgcolor: 'rgba(255,182,92,0.14)',
             '@media (prefers-reduced-motion: no-preference)': { transition: 'left 90ms ease-out, width 90ms ease-out' },
           }} />
           <Box component="svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"
             sx={{ position: 'absolute', left: 0, bottom: '3px', width: '100%', height: 20, pointerEvents: 'none' }}>
-            <path d={activityPath} fill="none" stroke="#8cb7dc" strokeWidth="1.5"
+            <path d={activityPath} fill="none" stroke="#c6965a" strokeWidth="1.5"
               strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           </Box>
           {dates.map((date, index) => {
@@ -93,7 +93,7 @@ export default function ReFrameActivityFilter({ dates, range, onChange, refreshC
             return (
               <Box key={date} title={caption} aria-label={caption} role="img" sx={{
                 position: 'relative', textAlign: 'center', py: '3px',
-                color: active ? '#fff' : '#b7c9dc',
+                color: active ? '#fff' : '#bbac99',
               }}>
                 <Typography component="span" variant="body2"
                   sx={{ display: 'block', fontSize: 12, fontVariantNumeric: 'tabular-nums', fontWeight: active ? 700 : 400 }}>
@@ -103,7 +103,7 @@ export default function ReFrameActivityFilter({ dates, range, onChange, refreshC
                   {entry && <Box sx={{
                     position: 'absolute', top: `${points[index]}%`, left: '50%',
                     transform: 'translate(-50%, -50%)', width: 5, height: 5,
-                    bgcolor: active ? '#c8e8ff' : '#8cb7dc', borderRadius: '50%',
+                    bgcolor: active ? '#ffce92' : '#c6965a', borderRadius: '50%',
                   }} />}
                 </Box>
               </Box>
@@ -119,14 +119,14 @@ export default function ReFrameActivityFilter({ dates, range, onChange, refreshC
             onChange={(_, value) => setPreview(value)}
             onChangeCommitted={(_, value) => { onChange(value); setPreview(null); }}
             sx={{
-              color: '#a7d9ff', height: 3, py: '11px',
-              '& .MuiSlider-rail': { bgcolor: '#5c7f9f', opacity: 1 },
+              color: '#ffb65c', height: 3, py: '11px',
+              '& .MuiSlider-rail': { bgcolor: '#705335', opacity: 1 },
               '& .MuiSlider-track': { border: 0 },
               '& .MuiSlider-thumb': {
-                width: 10, height: 10, bgcolor: '#e8f5ff',
-                '&:hover, &.Mui-focusVisible': { boxShadow: '0 0 0 5px rgba(131,206,255,0.28)' },
+                width: 10, height: 10, bgcolor: '#ffdfb9',
+                '&:hover, &.Mui-focusVisible': { boxShadow: '0 0 0 5px rgba(255,182,92,0.28)' },
               },
-              '& .MuiSlider-valueLabel': { bgcolor: '#194267', color: '#fff', borderRadius: '6px' },
+              '& .MuiSlider-valueLabel': { bgcolor: '#523a21', color: '#fff', borderRadius: '6px' },
             }}
           />
         </Box>

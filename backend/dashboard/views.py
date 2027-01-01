@@ -1,4 +1,5 @@
 import requests
+from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import render
 from .services.partitions import Partitions
@@ -48,7 +49,7 @@ def get_health(request, cluster='greatlakes'):
 
 def fetch_root_account_from_shim(request):
     # URL of the external API
-    api_url = 'https://localhost:8000/hpc/v0.1/accounts/'
+    api_url = f"{settings.GREATLAKES_API_URL}/hpc/v0.1/accounts/"
 
     # Headers including the API key
     headers = {

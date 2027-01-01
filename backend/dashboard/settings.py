@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 
 load_dotenv()  # Load environment variables from .env file
 
-GREATLAKES_API_URL = os.getenv('GREATLAKES_API_URL')
+GREATLAKES_API_URL = os.environ.setdefault('GREATLAKES_API_URL', 'https://localhost:8000')
 ARMIS2_API_URL = os.getenv('ARMIS2_API_URL')
 LIGHTHOUSE_API_URL = os.getenv('LIGHTHOUSE_API_URL')
 GL_SECRET_KEY = os.getenv('GL_SECRET_KEY')
